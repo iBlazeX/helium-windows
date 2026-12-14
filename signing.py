@@ -129,8 +129,12 @@ def parse_args():
                 'AZURE_SIGNING_CERTIFICATE_NAME')
     missing = [name for name in required if not os.environ.get(name)]
 
+    # Fork builds have no Azure Trusted Signing account: stage and package
+    # unsigned instead of failing.
+    args.sign = not missing
     if missing:
-        parser.error('Missing environment variables: ' + ', '.join(missing))
+        print('AZURE signing secrets not set; artifacts will be UNSIGNED: '
+              + ', '.join(missing))
 
     return args
 
@@ -157,8 +161,9 @@ def write_signing_metadata(work):
 def main():
     args = parse_args()
     work = release.stage_build(args.build_outputs, args.seven_zip, args.arch)
-    metadata = write_signing_metadata(work)
-    sign_staged_binaries(work, args, metadata)
+    if args.sign:
+        metadata = write_signing_metadata(work)
+        sign_staged_binaries(work, args, metadata)
     vmp_sign_staged_binaries(work)
 
     # Snapshot the signed inputs before packaging so verification can detect changes.
@@ -169,7 +174,8 @@ def main():
     nsis, mini, portable = release.build_packages(work, args.build_outputs, args.seven_zip)
     release.verify_packages(work, args.seven_zip, nsis, mini, portable, expected)
 
-    sign([nsis, mini], 'Helium Installer', args, metadata)
+    if args.sign:
+        sign([nsis, mini], 'Helium Installer', args, metadata)
     emit('artifacts', work / 'artifacts')
 
 
