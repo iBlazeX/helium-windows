@@ -37,7 +37,7 @@ jobs:
       EVS_PASSWD: ${{ secrets.EVS_PASSWD }}
     with:
       arch: ${{ matrix.arch }}
-      runs-on: ${{ inputs.runner }}
+      runs-on: ${{ inputs.runner || 'windows-2025' }}
 
   publish-release:
     needs: build
