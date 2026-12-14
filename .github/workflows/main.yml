@@ -11,6 +11,10 @@ on:
         type: boolean
         description: 'Create a release after build is done'
         default: false
+  # Fork: dispatch-only workflows stay unregistered until the owner accepts
+  # the fork Actions banner; a scoped push trigger starts the build instead.
+  push:
+    branches: [phase1-agent]
 
 permissions:
   contents: read
